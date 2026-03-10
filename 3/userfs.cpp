@@ -1,77 +1,38 @@
 #include "userfs.h"
-
-// #include "rlist.h"
-
 #include <stddef.h>
 #include <string>
 #include <vector>
 #include <list>
-// #include <memory>
-// #include <unordered_map>
 
 enum {
 	BLOCK_SIZE = 512,
 	MAX_FILE_SIZE = 1024 * 1024 * 100,
 };
 
-/** Global error code. Set from any function on any error. */
 static ufs_error_code ufs_error_code = UFS_ERR_NO_ERR;
 
 struct block {
-	/** Block memory. */
 	char memory[BLOCK_SIZE];
-	/** A link in the block list of the owner-file. */
-	// rlist in_block_list = RLIST_LINK_INITIALIZER;
-	// block_list::iterator block_iter;
-
-	/* PUT HERE OTHER MEMBERS */
 };
 
 using block_list = std::list<struct block>;
 
 struct file {
-	/**
-	 * Doubly-linked intrusive list of file blocks. Intrusiveness of the
-	 * list gives you the full control over the lifetime of the items in the
-	 * list without having to use double pointers with performance penalty.
-	 */
-	// rlist blocks = RLIST_HEAD_INITIALIZER(blocks); // change to std::list
 	block_list blocks;
-	/** How many file descriptors are opened on the file. */
 	int refs = 0;
-	/** File name. */
 	std::string name;
-	/** A link in the global file list. */
-	// rlist in_file_list = RLIST_LINK_INITIALIZER; // move it to global std::map
-
-	/* PUT HERE OTHER MEMBERS */
 };
 
 using file_list = std::list<struct file>;
 
 struct filedesc {
 	file *atfile;
-
-	/* PUT HERE OTHER MEMBERS */
 	block_list::iterator block_iter;
 	size_t block_pos;
 };
 
-/**
- * Intrusive list of all files. In this case the intrusiveness of the list also
- * grants the ability to remove items from any position in O(1) complexity
- * without having to know their iterator.
- */
-// static rlist file_list = RLIST_HEAD_INITIALIZER(file_list);
 static file_list files;
-
-/**
- * An array of file descriptors. When a file descriptor is
- * created, its pointer drops here. When a file descriptor is
- * closed, its place in this array is set to NULL and can be
- * taken by next ufs_open() call.
- */
-static std::vector<filedesc*> file_descriptors; // ok
+static std::vector<filedesc*> file_descriptors;
 
 enum ufs_error_code
 ufs_errno()
