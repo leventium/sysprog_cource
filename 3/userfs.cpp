@@ -1,10 +1,13 @@
 #include "userfs.h"
 
-#include "rlist.h"
+// #include "rlist.h"
 
 #include <stddef.h>
 #include <string>
 #include <vector>
+#include <list>
+// #include <memory>
+// #include <unordered_map>
 
 enum {
 	BLOCK_SIZE = 512,
@@ -18,10 +21,13 @@ struct block {
 	/** Block memory. */
 	char memory[BLOCK_SIZE];
 	/** A link in the block list of the owner-file. */
-	rlist in_block_list = RLIST_LINK_INITIALIZER;
+	// rlist in_block_list = RLIST_LINK_INITIALIZER;
+	// block_list::iterator block_iter;
 
 	/* PUT HERE OTHER MEMBERS */
 };
+
+using block_list = std::list<struct block>;
 
 struct file {
 	/**
@@ -29,15 +35,26 @@ struct file {
 	 * list gives you the full control over the lifetime of the items in the
 	 * list without having to use double pointers with performance penalty.
 	 */
-	rlist blocks = RLIST_HEAD_INITIALIZER(blocks);
+	// rlist blocks = RLIST_HEAD_INITIALIZER(blocks); // change to std::list
+	block_list blocks;
 	/** How many file descriptors are opened on the file. */
 	int refs = 0;
 	/** File name. */
 	std::string name;
 	/** A link in the global file list. */
-	rlist in_file_list = RLIST_LINK_INITIALIZER;
+	// rlist in_file_list = RLIST_LINK_INITIALIZER; // move it to global std::map
 
 	/* PUT HERE OTHER MEMBERS */
+};
+
+using file_list = std::list<struct file>;
+
+struct filedesc {
+	file *atfile;
+
+	/* PUT HERE OTHER MEMBERS */
+	block_list::iterator block_iter;
+	size_t block_pos;
 };
 
 /**
@@ -45,13 +62,8 @@ struct file {
  * grants the ability to remove items from any position in O(1) complexity
  * without having to know their iterator.
  */
-static rlist file_list = RLIST_HEAD_INITIALIZER(file_list);
-
-struct filedesc {
-	file *atfile;
-
-	/* PUT HERE OTHER MEMBERS */
-};
+// static rlist file_list = RLIST_HEAD_INITIALIZER(file_list);
+static file_list files;
 
 /**
  * An array of file descriptors. When a file descriptor is
@@ -59,7 +71,7 @@ struct filedesc {
  * closed, its place in this array is set to NULL and can be
  * taken by next ufs_open() call.
  */
-static std::vector<filedesc*> file_descriptors;
+static std::vector<filedesc*> file_descriptors; // ok
 
 enum ufs_error_code
 ufs_errno()
@@ -73,7 +85,7 @@ ufs_open(const char *filename, int flags)
 	/* IMPLEMENT THIS FUNCTION */
 	(void)filename;
 	(void)flags;
-	(void)file_list;
+	// (void)file_list;
 	(void)file_descriptors;
 	ufs_error_code = UFS_ERR_NOT_IMPLEMENTED;
 	return -1;
