@@ -323,16 +323,57 @@ ufs_delete(const char *filename)
     return 0;
 }
 
+template<typename T>
+T ceildiv(T a, T b) {
+    return (a / b) + (a % b ? 1 : 0);
+}
+
 #if NEED_RESIZE
 
 int
 ufs_resize(int fd, size_t new_size)
 {
-	/* IMPLEMENT THIS FUNCTION */
-	(void)fd;
-	(void)new_size;
-	ufs_error_code = UFS_ERR_NOT_IMPLEMENTED;
-	return -1;
+    filedesc* desc;
+    if ((desc = get_desc(fd)) == nullptr) {
+        return -1;
+    }
+    if (!(desc->mode & UFS_WRITE_ONLY)) {
+        ufs_err = UFS_ERR_NO_PERMISSION;
+        return -1;
+    }
+    if (new_size > MAX_FILE_SIZE) {
+        ufs_err = UFS_ERR_NO_MEM;
+        return -1;
+    }
+
+    auto& curr_file = *desc->atfile.get();
+    size_t num_new_blocks = ceildiv<size_t>(new_size, BLOCK_SIZE);
+    if (new_size > curr_file.file_size) {
+        size_t blocks_to_add = num_new_blocks - curr_file.num_blocks;
+        while (blocks_to_add--) {
+            curr_file.blocks.emplace_back();
+        }
+    } else if (new_size < curr_file.file_size) {
+        size_t blocks_to_remove = curr_file.num_blocks - num_new_blocks;
+        while (blocks_to_remove--) {
+            curr_file.blocks.pop_back();
+            --curr_file.num_blocks;
+        }
+        curr_file.file_size = new_size;
+
+        auto iter = --(curr_file.blocks.end());
+        for (auto& desc_in_vec : file_descriptors) {
+            if (desc_in_vec.get() != nullptr
+                    && desc_in_vec->atfile.get() == &curr_file
+                    && desc_in_vec->curr_size > new_size) {
+                desc_in_vec->block_iter = iter;
+                desc_in_vec->block_pos = new_size % BLOCK_SIZE;
+                desc_in_vec->curr_size = new_size;
+            }
+        }
+    }
+
+    return 0;
 }
 
 #endif
