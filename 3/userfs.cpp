@@ -29,7 +29,12 @@ struct file {
 	int refs = 0;
 
 	file() = default;
-	file(const std::string& name) : name(name), blocks(), refs(0) {}
+	file(const std::string& name) :
+        name(name),
+        blocks(),
+        num_blocks(0),
+        file_size(0),
+        refs(0) {}
 
 	int append_block() {
 	    if ((num_blocks + 1) * BLOCK_SIZE > MAX_FILE_SIZE) {
@@ -55,10 +60,11 @@ struct filedesc {
 
 	filedesc() = default;
 	filedesc(shared_file& file, int mode) :
-    	    atfile(file),
-    		mode(mode),
-    		block_iter(file->blocks.begin()),
-    		block_pos(0),
+            atfile(file),
+            mode(mode),
+            block_iter(file->blocks.begin()),
+            curr_size(0),
+            block_pos(0),
             onbegin(true) {
 		++(atfile->refs);
 	}
